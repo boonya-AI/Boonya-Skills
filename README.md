@@ -47,3 +47,7 @@ Windows 环境下脚本输出中文 JSON 需注意编码：GBK 终端按 UTF-8 �
 
 - Word 加载项模板部署位置：`C:\Users\Lenovo\AppData\Roaming\Microsoft\Word\STARTUP\CaptionTools.dotm`
 - 修改 `boonya-word-caption-tools/src/modCaption.bas` 后需运行 `scripts/build.ps1` 重新生成并部署，然后重启 Word。
+
+## 互联网AI 技能收藏
+
+- claude skills: https://github.com/anthropics/skills

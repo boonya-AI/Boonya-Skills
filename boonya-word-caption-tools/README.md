@@ -4,6 +4,8 @@
 
 这个工具把它变成**三个快捷键**，插完图/表顺手按一下即可，序号和引用永远不乱。
 
+另外提供 `scripts\renumber_captions.py`：当文档已经出现重复编号、断号、回退时，直接按文档顺序把图/表题注重排成连续编号（不依赖 Word，中文长路径也能处理）。
+
 ## 已安装状态
 
 - 加载项模板：`C:\Users\Lenovo\AppData\Roaming\Microsoft\Word\STARTUP\CaptionTools.dotm`
@@ -57,6 +59,34 @@
 - `Alt+Shift+U` 一次性刷新所有域（含页眉页脚、文本框、脚注）
 
 你不再是手打"图5"，所以不存在数字对不上的问题。
+
+## 修复已错乱的编号（重要）
+
+如果文档**已经**出现重复编号（两个"表10"）、断号（表30 后跳到表34）、回退（图26 后是图25），
+按 `Alt+Shift+U` 不一定能修好——因为 Word 的 SEQ 编号结果常常是"缓存值"，没有标脏时不会重算。
+
+这时用 Python 脚本直接重排：
+
+```bash
+# 先预览会改哪些编号
+python scripts/renumber_captions.py "你的文档.docx" --dry-run
+
+# 生成修复版（原文件不动，输出 xxx_已重排.docx）
+python scripts/renumber_captions.py "你的文档.docx"
+# 或指定输出
+python scripts/renumber_captions.py "你的文档.docx" --output "修复版.docx"
+```
+
+它按文档出现顺序，对「图」「表」两个序列分别重新计数，把每个 SEQ 域的编号改写为连续值；
+不动题注文字、图片、表格和交叉引用结构。
+
+配套分析脚本 `scripts/analyze_seq2.py` 可查看某文档里图/表编号的重复、断号、回退情况：
+
+```bash
+python scripts/analyze_seq2.py "你的文档.docx"
+```
+
+> 注意快捷键是 **Alt+Shift+U**（不是 Ctrl+Shift+U）。Ctrl+Shift+U 在 Word 里是别的命令，按了不会运行宏。
 
 ## 重新生成模板（改了源码后）
 
