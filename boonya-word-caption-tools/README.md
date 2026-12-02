@@ -86,7 +86,28 @@ python scripts/renumber_captions.py "你的文档.docx" --output "修复版.docx
 python scripts/analyze_seq2.py "你的文档.docx"
 ```
 
+### 完整修复（手写题注 + 错乱编号 + 交叉引用失效，一键搞定）
+
+如果文档里既有手打的「图13」「表19」题注，编号又重复/断号，正文「见图N」也对不上，用这个一键脚本：
+
+```bash
+python scripts/fix_captions_all_in_one.py "你的文档.docx"
+# 输出：你的文档_题注全修复.docx（原文件不动）
+```
+
+三步全做：
+1. 手写「图N/表N」题注 → 真正的 SEQ 域
+2. 图、表两个序列分别按出现顺序重编号为 1,2,3…（连续无重复）
+3. 按题注书签同步更新正文交叉引用的编号缓存（「见图21」→「见图19」）
+
+辅助脚本：
+- `find_manual_captions.py <docx>` — 列出所有手写（非域）题注
+- `find_text.py <docx> <关键词>` — 查文本所在段落及是否为 SEQ/REF 域
+- `sync_refs.py <docx>` — 单独同步交叉引用编号（原地更新）
+
 > 注意快捷键是 **Alt+Shift+U**（不是 Ctrl+Shift+U）。Ctrl+Shift+U 在 Word 里是别的命令，按了不会运行宏。
+
+> 修复后在 Word 里全选(Ctrl+A) → F9 刷新一次域，确保显示完全一致。
 
 ## 重新生成模板（改了源码后）
 

@@ -78,19 +78,48 @@ def build_bookmark_map(xml):
 def sync_ref_fields(xml, bmap):
     """按书签映射更新 REF 域缓存里的编号。"""
     changes = []
-    # 逐个 REF 域处理：begin -> instr -> separate -> 结果区 -> end
-    # 用 token 流，state: 0 普通, 1 已begin, 2 已separate(在结果区)
-    spans_to_replace = []  # (start, end, new_text)
+    spans_to_replace = []
     cur_instr = ''
     state = 0
-    result_start = None
-    result_end = None
     result_texts = []  # (start, end, text)
 
+    def flush():
+        """处理一个完整 REF 域的结果区。"""
+        if state != 2 or not re.search(r'\bREF\s+', cur_instr):
+            return
+        bm_m = re.search(r'REF\s+(\S+)', cur_instr)
+        if not bm_m or bm_m.group(1) not in bmap:
+            return
+        bm = bm_m.group(1)
+        tag, new_num = bmap[bm]
+        # 结果区的文本可能拆成多个 w:t（如 '表' ' ' '1'），拼起来定位数字节点
+        joined = ''.join(t for _, _, t in result_texts)
+        # 找到标签后第一个数字，并定位它在哪个 w:t 的哪个偏移
+        pat = re.compile(rf'{re.escape(tag)}\s*(\d+)')
+        mm = pat.search(joined)
+        if not mm:
+            return
+        old_num = mm.group(1)
+        if old_num == new_num:
+            return
+        # 把 joined 中的位置换算回某个 w:t 的绝对区间
+        target_pos = mm.start(1)  # 数字在 joined 中的起点
+        acc = 0
+        for s, e, txt in result_texts:
+            if acc <= target_pos < acc + len(txt):
+                off = target_pos - acc
+                abs_s = s + off
+                abs_e = abs_s + len(old_num)
+                spans_to_replace.append((abs_s, abs_e, new_num))
+                changes.append((bm, old_num, new_num))
+                return
+            acc += len(txt)
+
     for m in FIELD_TOKEN_RE.finditer(xml):
-        if m.group(2):  # fldChar
+        if m.group(2):
             t = m.group(2)
             if t == 'begin':
+                flush()
                 state = 1
                 cur_instr = ''
                 result_texts = []
@@ -98,20 +127,7 @@ def sync_ref_fields(xml, bmap):
                 if state == 1:
                     state = 2
             elif t == 'end':
-                if state == 2 and re.search(r'\bREF\s+', cur_instr):
-                    bm_m = re.search(r'REF\s+(\S+)', cur_instr)
-                    if bm_m:
-                        bm = bm_m.group(1)
-                        if bm in bmap:
-                            tag, new_num = bmap[bm]
-                            # 在结果文本里找"图/表 N"并替换数字
-                            for (s, e, txt) in result_texts:
-                                pat = re.compile(rf'({tag}\s*)(\d+)')
-                                mm = pat.search(txt)
-                                if mm and mm.group(2) != new_num:
-                                    new_txt = txt[:mm.start(2)] + new_num + txt[mm.end(2):]
-                                    spans_to_replace.append((s + mm.start(2), s + mm.end(2), new_num))
-                                    changes.append((bm, mm.group(2), new_num))
+                flush()
                 state = 0
         elif m.group(4) is not None and state == 1:
             cur_instr += m.group(4)
