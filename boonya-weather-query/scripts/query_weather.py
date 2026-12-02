@@ -51,6 +51,17 @@ _LOW_DELTA = -6
 _CACHE = {}
 
 
+def _dumps(obj: dict, indent=2) -> str:
+    """JSON 序列化，规避 Windows GBK 环境下的中文乱码。
+
+    stdout 为 UTF-8 时保留中文（ensure_ascii=False）；否则改用 \\uXXXX 转义，
+    输出纯 ASCII，任何编码都能正确读取，JSON 解析后仍是原来的中文。
+    """
+    enc = (getattr(sys.stdout, "encoding", "") or "").lower()
+    enc = enc.replace("-", "").replace("_", "")
+    return json.dumps(obj, ensure_ascii=enc not in ("utf8", "utf8sig"), indent=indent)
+
+
 def to_fahrenheit(celsius: int) -> int:
     return round(celsius * 9 / 5 + 32)
 
@@ -119,23 +130,21 @@ def main() -> int:
     args = parser.parse_args()
 
     if not 1 <= args.days <= MAX_DAYS:
-        print(json.dumps({"error": 400, "message": "days 必须在 1-%d 之间" % MAX_DAYS},
-                         ensure_ascii=False))
+        print(_dumps({"error": 400, "message": "days 必须在 1-%d 之间" % MAX_DAYS},
+                     indent=None))
         return 1
 
     try:
         result = fetch_weather(args.city, args.days, args.units)
     except LookupError:
-        print(json.dumps({"error": 404, "message": "抱歉，未找到该城市",
-                          "supported": sorted(_CITIES)},
-                         ensure_ascii=False))
+        print(_dumps({"error": 404, "message": "抱歉，未找到该城市",
+                      "supported": sorted(_CITIES)}, indent=None))
         return 1
     except Exception:
-        print(json.dumps({"error": 500, "message": "天气服务暂时不可用"},
-                         ensure_ascii=False))
+        print(_dumps({"error": 500, "message": "天气服务暂时不可用"}, indent=None))
         return 1
 
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    print(_dumps(result))
     return 0
 
 
